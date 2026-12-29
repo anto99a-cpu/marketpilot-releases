@@ -32,6 +32,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Electron se télécharge au premier usage : une seule fois, avant les tests en parallèle.
+      - run: npx install-electron --no
       - id: v
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - run: npm run typecheck
