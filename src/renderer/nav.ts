@@ -1,0 +1,11 @@
+import { Bell, BookOpen, Bot, Calculator, ChartColumn, ChartSpline, Coins, FileText, Globe, Heart, ImagePlus, Landmark, LayoutDashboard, LayoutList, Megaphone, Package, PackageSearch, PenLine, Plug, Receipt, Rocket, RotateCcw, Save, Scale, Search, Settings, ShoppingCart, Swords, Target, TextSearch, Trophy, Truck, Warehouse, type LucideIcon } from 'lucide-react'
+export const NAV: { group: string; items: [string, string, LucideIcon][] }[] = [
+  { group: 'Vue générale', items: [['/', 'Tableau de bord', LayoutDashboard], ['/lancement', 'Assistant de lancement', Rocket], ['/objectifs', 'Objectifs commerciaux', Target]] },
+  { group: 'Outils de travail', items: [['/navigateur', 'Navigateur de travail', Globe], ['/assistant', 'Assistant commercial', Bot]] },
+  { group: 'Recherche commerciale', items: [['/gagnants', 'Produits gagnants', Trophy], ['/recherche/amazon', 'Recherche Amazon', Search], ['/recherche/ebay', 'Recherche eBay', Search], ['/recherche/aliexpress', 'Recherche AliExpress', PackageSearch], ['/comparateur', 'Comparateur de fournisseurs', Scale], ['/concurrence', 'Analyse de la concurrence', Swords], ['/favoris', 'Favoris', Heart]] },
+  { group: 'Gestion commerciale', items: [['/produits', 'Catalogue de produits', Package], ['/annonces/creer', 'Créateur d’annonces', PenLine], ['/annonces', 'Gestion des annonces', LayoutList], ['/commandes', 'Commandes', ShoppingCart], ['/fournisseurs', 'Fournisseurs', Warehouse], ['/logistique', 'Logistique et suivi', Truck], ['/retours', 'Retours et remboursements', RotateCcw]] },
+  { group: 'Marketing', items: [['/ebay-ads', 'eBay Ads', Megaphone], ['/amazon-ads', 'Amazon Ads', Megaphone], ['/seo', 'Optimisation SEO', TextSearch], ['/studio', 'Studio de création IA', ImagePlus]] },
+  { group: 'Finance', items: [['/calculateur', 'Calculateur de rentabilité', Calculator], ['/simulateur', 'Simulateur de ventes', ChartSpline], ['/tresorerie', 'Trésorerie', Coins], ['/revenus', 'Revenus et dépenses', Receipt], ['/fiscalite', 'Fiscalité belge', Landmark], ['/rapports', 'Rapports', ChartColumn]] },
+  { group: 'Administration', items: [['/guide', 'Guide complet', BookOpen], ['/notifications', 'Centre de notifications', Bell], ['/connexions', 'Connexions API', Plug], ['/parametres', 'Paramètres', Settings], ['/sauvegardes', 'Sauvegardes', Save]] }
+]
+export const DocIcon = FileText

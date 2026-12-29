@@ -1,0 +1,147 @@
+import { expect, test } from '@playwright/test'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { dialogs, go, invoke, start } from './helper.ts'
+import { mock, PNG } from './mock.ts'
+
+const S = process.env.MP_SHOTS
+type R = Record<string, unknown> & { id: string }
+
+test('clés API : refus, succès, chiffrement, recherche eBay et stocks CJ', async () => {
+  const m = await mock(), c = await start(undefined, { MP_EBAY_URL: m.url, MP_CJ_URL: `${m.url}/cj` }), p = c.page
+  await go(p, '/connexions')
+  await p.getByRole('radio', { name: /Mode connecté/ }).click()
+  await p.getByText('eBay Browse', { exact: true }).click()
+  await p.locator('#k-ebay_client_id').fill('mauvais'); await p.locator('#k-ebay_client_id').locator('..').getByRole('button', { name: 'Enregistrer' }).click()
+  await p.locator('#k-ebay_client_secret').fill('cert-id'); await p.locator('#k-ebay_client_secret').locator('..').getByRole('button', { name: 'Enregistrer' }).click()
+  const test1 = p.locator('details[open]').getByRole('button', { name: 'Tester la connexion' })
+  await test1.click()
+  await expect(p.getByText(/clé invalide ou autorisation manquante/)).toBeVisible()
+  await p.locator('#k-ebay_client_id').fill('app-id'); await p.locator('#k-ebay_client_id').locator('..').getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(p.locator('#k-ebay_client_id')).toHaveValue('')
+  await test1.click()
+  await expect(p.getByText(/recherche Browse est utilisable/)).toBeVisible()
+  // Les clés ne sont lisibles ni par l'interface ni dans SQLite.
+  expect(JSON.stringify(await invoke(p, 'secrets:status'))).not.toContain('cert-id')
+  expect(readFileSync(join(c.dir, 'marketpilot.db')).includes('cert-id')).toBe(false)
+  const r = await invoke<{ items: R[] }>(p, 'integrations:search', 'ebay', 'organisateur')
+  expect(r.items[0]).toMatchObject({ price: 12.5, shipping: 2, country: 'FR' })
+  const prod = (await invoke<R[]>(p, 'db:list', 'products'))[0]!, cj = (await invoke<R[]>(p, 'db:list', 'suppliers')).find((x) => x.name === 'CJdropshipping')!
+  await invoke(p, 'secrets:set', 'cj_key', 'cle-cj')
+  await invoke(p, 'db:save', 'supplierOffers', { productId: prod.id, supplierId: cj.id, unitPrice: 5, shipping: 3, currency: 'USD', fxToEur: 0.9, stock: 100, externalRef: 'V1' })
+  expect(await invoke(p, 'integrations:cjSync')).toEqual({ updated: 1, errors: [] })
+  expect((await invoke<R[]>(p, 'db:list', 'supplierOffers'))[0]).toMatchObject({ unitPrice: 6.4, stock: 42 })
+  expect((await invoke<R[]>(p, 'db:list', 'priceHistory')).length).toBeGreaterThanOrEqual(2)
+  expect((await invoke<R[]>(p, 'db:list', 'notifications')).some((n) => String(n.title).includes('Hausse') || String(n.kind).includes('hausse'))).toBe(true)
+  // Panne réseau : message clair, aucune donnée inventée.
+  m.close()
+  await expect(invoke(p, 'integrations:search', 'ebay', 'organisateur')).rejects.toThrow(/connexion impossible/)
+  await c.app.close()
+})
+
+test('studio : import, génération, limite de dépenses, validation, retouche, export', async () => {
+  const m = await mock(), c = await start(undefined, { MP_GEMINI_URL: `${m.url}/gemini` }), p = c.page, img = join(c.dir, 'photo.png'), out = join(c.dir, 'sortie.jpg')
+  const shot = await p.screenshot(); writeFileSync(img, shot)
+  const prod = (await invoke<R[]>(p, 'db:list', 'products'))[0]!
+  await go(p, '/connexions')
+  await p.getByRole('radio', { name: /Mode assisté/ }).click()
+  const card = p.locator('section,div').filter({ has: p.getByText('IA d’images (Nano Banana, API Gemini)') }).last()
+  void card
+  const key = p.locator('#k-gemini').last()
+  await key.fill('mauvaise-cle'); await key.locator('..').getByRole('button', { name: 'Enregistrer' }).click()
+  const list = p.getByRole('button', { name: 'Tester et lister les modèles' }).last()
+  await list.click()
+  await expect(p.getByText(/API key not valid/)).toBeVisible()
+  await key.fill('cle-valide'); await key.locator('..').getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(key).toHaveValue('')
+  await list.click()
+  await expect(p.getByText('Connexion réussie, 1 modèle(s) disponible(s).')).toBeVisible()
+  await p.getByLabel('Coût estimé par image').fill('0,04'); await p.getByLabel('Limite mensuelle').fill('0,07')
+  await p.getByRole('button', { name: 'Enregistrer la configuration' }).last().click()
+  await expect(p.getByText('Configuration enregistrée')).toBeVisible()
+  await go(p, `/studio?p=${prod.id}`)
+  await dialogs(c.app, { open: [img], save: out })
+  await expect(p.getByRole('button', { name: 'Importer', exact: true })).toBeDisabled()
+  await p.getByRole('checkbox', { name: 'Droits sur les photos' }).click()
+  await p.getByRole('button', { name: 'Importer', exact: true }).click()
+  await expect(p.getByText('1 photo(s) importée(s)')).toBeVisible()
+  await p.locator('button[aria-pressed]').first().click()
+  await p.getByRole('button', { name: 'Générer l’image' }).click()
+  await expect(p.getByText('Image générée, à valider')).toBeVisible()
+  const sent = JSON.parse(m.calls.find((x) => x.path.includes('generateContent'))!.body) as { contents: { parts: { text?: string; inlineData?: unknown }[] }[] }
+  expect(sent.contents[0]!.parts.some((x) => x.inlineData)).toBe(true)
+  expect(sent.contents[0]!.parts.at(-1)!.text).toContain('Preserve the exact product geometry')
+  await p.getByRole('button', { name: 'Générer l’image' }).click()
+  await expect(p.getByText(/Limite de dépenses atteinte/)).toBeVisible()
+  await p.getByRole('button', { name: 'Valider' }).first().click()
+  await expect(p.getByText('Image validée')).toBeVisible()
+  await p.getByRole('button', { name: 'Retoucher' }).first().click()
+  await expect(p.getByRole('dialog').getByText(/× \d+ px/)).toBeVisible()
+  await p.getByRole('dialog').getByRole('checkbox', { name: 'Cadre carré blanc' }).click()
+  await p.waitForTimeout(200)
+  if (S) await p.screenshot({ path: `${S}/x_retouche.png` })
+  await p.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(p.getByText('Retouche enregistrée, à valider')).toBeVisible()
+  await p.waitForTimeout(300)
+  if (S) await p.screenshot({ path: `${S}/x_studio.png` })
+  await p.getByRole('button', { name: 'Exporter' }).first().click()
+  await p.getByRole('dialog').getByLabel('Taille').selectOption('1024')
+  await p.getByRole('dialog').getByRole('button', { name: 'Exporter' }).click()
+  await expect.poll(() => existsSync(out)).toBe(true)
+  expect(readFileSync(out).subarray(0, 2).toString('hex')).toBe('ffd8')
+  expect(readdirSync(join(c.dir, 'images')).length).toBe(3)
+  void PNG
+  expect(c.errors).toEqual([])
+  m.close(); await c.app.close()
+})
+
+test('navigateur : isolation, côte à côte, fenêtres surgissantes, association, refus de schémas', async () => {
+  const m = await mock(), c = await start(), p = c.page
+  await go(p, '/navigateur')
+  const open = async (u: string) => { await p.getByLabel('Adresse à ouvrir').last().fill(u); await p.getByRole('button', { name: 'Ouvrir', exact: true }).last().click() }
+  await open(`${m.url}/piege`)
+  await expect(p.getByRole('tab', { name: 'Page piège' })).toBeVisible()
+  const remote = <T>(js: string, i = 0) => c.app.evaluate(({ BrowserWindow }, [js, i]) => { const v = BrowserWindow.getAllWindows()[0]!.contentView.children.filter((x) => 'webContents' in x)[i as number] as unknown as { webContents: Electron.WebContents }; return v.webContents.executeJavaScript(js as string) as Promise<T> }, [js, i] as const)
+  const bounds = () => c.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.contentView.children.map((v) => v.getBounds()))
+  await expect.poll(() => remote<string>('document.body.dataset.r')).toBeTruthy()
+  expect(JSON.parse(await remote<string>('document.body.dataset.r'))).toEqual({ mp: 'undefined', require: 'undefined', process: 'undefined', fetch: 'rejected,rejected', media: 'refusée' })
+  expect(await remote('Notification.permission')).toBe('denied')
+  await p.getByRole('button', { name: 'Nouvel onglet' }).click()
+  await expect.poll(async () => (await bounds()).length).toBe(0) // masqué sous la boîte de dialogue
+  await open(`${m.url}/popup`)
+  await expect(p.getByRole('tab', { name: 'Avec lien' })).toBeVisible()
+  await expect.poll(async () => (await bounds()).length).toBe(1)
+  await p.getByRole('button', { name: 'Côte à côte' }).click()
+  await expect.poll(async () => (await bounds()).length).toBe(2)
+  const b = await bounds(); expect(Math.min(b[0]!.x + b[0]!.width, b[1]!.x + b[1]!.width)).toBeLessThanOrEqual(Math.max(b[0]!.x, b[1]!.x))
+  await p.getByRole('button', { name: 'Calculateur', exact: true }).click()
+  await expect(p.getByText('Marge par vente')).toBeVisible()
+  if (S) await p.screenshot({ path: `${S}/x_navigateur.png` })
+  await p.getByRole('button', { name: 'Associer à un produit' }).click()
+  await p.getByRole('dialog').getByLabel('Produit', { exact: true }).selectOption({ index: 1 })
+  await p.getByRole('dialog').getByRole('button', { name: 'Associer' }).click()
+  await expect(p.getByText('Lien enregistré sur la fiche')).toBeVisible()
+  expect((await invoke<R[]>(p, 'db:list', 'productSources')).filter((x) => String(x.url).startsWith(m.url))).toHaveLength(1)
+  await c.app.evaluate(({ BrowserWindow }) => { for (const v of BrowserWindow.getAllWindows()[0]!.contentView.children) { const w = (v as unknown as { webContents: Electron.WebContents }).webContents; if (w.getURL().endsWith('/popup')) void w.executeJavaScript('document.querySelector("a").click()', true) } })
+  await expect(p.getByRole('tab', { name: 'Page b' })).toBeVisible()
+  for (const u of ['file:///etc/passwd', 'javascript:alert(1)', 'mp://app/index.html']) await expect(invoke(p, 'browser:open', u)).rejects.toThrow()
+  await go(p, '/'); await expect.poll(async () => (await bounds()).length).toBe(0)
+  await expect.poll(async () => (await invoke<R[]>(p, 'db:list', 'bookmarks')).length).toBeGreaterThanOrEqual(3)
+  await invoke(p, 'privacy:purge', 'navigation')
+  expect(await invoke(p, 'db:list', 'bookmarks')).toHaveLength(0)
+  expect(await invoke(p, 'browser:state')).toHaveLength(0)
+  m.close(); await c.app.close()
+})
+
+test('sécurité de la fenêtre principale : canaux inconnus refusés, navigation bloquée', async () => {
+  const c = await start(), p = c.page
+  await expect(invoke(p, 'inconnu:canal')).rejects.toThrow()
+  await expect(invoke(p, 'db:list', 'sqlite_master')).rejects.toThrow()
+  await expect(invoke(p, 'app:external', 'file:///etc/passwd')).rejects.toThrow()
+  await expect(invoke(p, 'backup:restore', '/etc/passwd')).rejects.toThrow()
+  expect(await p.evaluate(() => [typeof (window as never as { require: unknown }).require, typeof (window as never as { process: unknown }).process])).toEqual(['undefined', 'undefined'])
+  const prefs = await c.app.evaluate(({ BrowserWindow }) => { const w = (BrowserWindow.getAllWindows()[0]!.webContents as unknown as { getLastWebPreferences(): Record<string, unknown> }).getLastWebPreferences(); return [w.contextIsolation, w.nodeIntegration, w.sandbox] })
+  expect(prefs).toEqual([true, false, true])
+  expect(await p.evaluate(async () => { try { await fetch('https://example.com'); return 'passé' } catch { return 'bloqué' } })).toBe('bloqué')
+  await c.app.close()
+})

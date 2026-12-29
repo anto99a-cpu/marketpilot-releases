@@ -1,0 +1,112 @@
+{
+  "name": "marketpilot",
+  "productName": "MarketPilot",
+  "version": "1.1.0",
+  "description": "Logiciel de gestion pour une activité de dropshipping",
+  "author": "MarketPilot",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/index.cjs",
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@hookform/resolvers": "^7.0.40",
+    "@playwright/test": "1.66",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/react-table": "^8.21.3",
+    "@types/node": "^22.20.8",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.96.0",
+    "papaparse": "^5.7.2",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "e2e": "npm run build && playwright test",
+    "db:generate": "drizzle-kit generate",
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "be.marketpilot.app",
+    "productName": "MarketPilot",
+    "artifactName": "MarketPilot-Setup.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "electronLanguages": [
+      "fr",
+      "en-US",
+      "nl",
+      "de"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MarketPilot",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "fr_FR",
+        "en_US"
+      ],
+      "language": "1036"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "anto99a-cpu",
+      "repo": "marketpilot-releases",
+      "releaseType": "release"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/index.css';
+
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0f17; --bg2: #111827; --card: #171e2b; --raise: #1e2737; --line: #273244; --line2: #35435a;
+  --ink: #f1f5f9; --mut: #94a3b8; --acc: #6366f1; --acc-strong: #5558e6; --acc-ink: #a5b4fc; --acc-soft: rgb(99 102 241 / 0.14);
+  --pos: #22c55e; --warn: #f59e0b; --neg: #ef4444; --pos-ink: #4ade80; --warn-ink: #fbbf24; --neg-ink: #f87171;
+  --c1: #6366f1; --c2: #00a888; --c3: #e76624; --c4: #338ced; --c5: #e24d8b;
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f6f8; --bg2: #ffffff; --card: #ffffff; --raise: #eef1f5; --line: #dde2ea; --line2: #c3cbd7;
+  --ink: #0f172a; --mut: #55617a; --acc: #6366f1; --acc-strong: #4f46e5; --acc-ink: #4338ca; --acc-soft: rgb(99 102 241 / 0.1);
+  --pos: #22c55e; --warn: #f59e0b; --neg: #ef4444; --pos-ink: #15803d; --warn-ink: #a14a06; --neg-ink: #b91c1c;
+}
+@theme inline {
+  --font-sans: 'Inter Variable', 'Segoe UI', sans-serif;
+  --color-bg: var(--bg); --color-bg2: var(--bg2); --color-card: var(--card); --color-raise: var(--raise); --color-line: var(--line); --color-line2: var(--line2);
+  --color-ink: var(--ink); --color-mut: var(--mut); --color-acc: var(--acc); --color-acc-strong: var(--acc-strong); --color-acc-ink: var(--acc-ink); --color-acc-soft: var(--acc-soft);
+  --color-pos: var(--pos); --color-warn: var(--warn); --color-neg: var(--neg); --color-pos-ink: var(--pos-ink); --color-warn-ink: var(--warn-ink); --color-neg-ink: var(--neg-ink);
+  --text-xs: 0.75rem; --text-sm: 0.8125rem; --text-base: 0.875rem;
+}
+@layer base {
+  * { border-color: var(--line); }
+  html, body, #root { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-size: 0.8125rem; line-height: 1.5; font-feature-settings: 'cv11', 'ss03'; -webkit-font-smoothing: antialiased; user-select: none; overflow: hidden; }
+  p, li, td, dd, pre, code, .select { user-select: text; }
+  button:not(:disabled), [role='button'], select, summary, label:has(input) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  h1, h2, h3 { letter-spacing: -0.011em; text-wrap: balance; }
+  input::placeholder, textarea::placeholder { color: var(--mut); opacity: 0.75; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  ::selection { background: rgb(99 102 241 / 0.35); }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+.recharts-surface:focus, .recharts-wrapper:focus, .recharts-layer:focus { outline: none; }
+.checker { background: conic-gradient(var(--raise) 25%, transparent 0 50%, var(--raise) 0 75%, transparent 0) 0 0 / 16px 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

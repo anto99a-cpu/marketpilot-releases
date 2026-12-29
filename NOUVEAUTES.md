@@ -1,0 +1,4 @@
+- Mises à jour en un clic depuis MarketPilot
+- Nouveaux produits et repères fiscaux ajoutés sans toucher à vos modifications
+- Règle de dépassement du seuil de franchise de TVA précisée
+- Aucune connexion inutile au démarrage
