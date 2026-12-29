@@ -196,5 +196,5 @@ export const settingsSchema = z.object({
   ebayFeePct: pct, ebayFeeFixed: money, amazonFeePct: pct, amazonFeeFixed: money, adPct: pct, fxPct: pct, minMargin: money, maxAcos: pct,
   staleDays: z.number().int().min(1).max(3650), startCash: z.number().min(-1e9).max(1e9), marginalTaxRate: pct.nullable(),
   weights: z.object({ demand: pct, profit: pct, competition: pct, supplier: pct, delivery: pct, risk: pct }).refine((w) => Object.values(w).reduce((a, b) => a + b, 0) > 0, 'Au moins une pondération doit être positive'),
-  autoBackup: z.boolean(), checkUpdates: z.boolean(), nativeNotifications: z.boolean(), sidebarCollapsed: z.boolean(), maxAdRate: pct
+  autoBackup: z.boolean(), checkUpdates: z.boolean(), nativeNotifications: z.boolean(), playful: z.boolean(), sidebarCollapsed: z.boolean(), maxAdRate: pct
 })

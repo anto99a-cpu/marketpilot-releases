@@ -8,13 +8,13 @@ export interface AppSettings {
   vatRegime: VatRegime; vatRate: number; serviceVatRate: number; costsIncludeVat: boolean
   ebayFeePct: number; ebayFeeFixed: number; amazonFeePct: number; amazonFeeFixed: number; adPct: number; fxPct: number
   minMargin: number; maxAcos: number; staleDays: number; startCash: number; marginalTaxRate: number | null
-  weights: Weights; autoBackup: boolean; checkUpdates: boolean; nativeNotifications: boolean; sidebarCollapsed: boolean; maxAdRate: number
+  weights: Weights; autoBackup: boolean; checkUpdates: boolean; nativeNotifications: boolean; playful: boolean; sidebarCollapsed: boolean; maxAdRate: number
 }
 export const defaultSettings: AppSettings = {
   theme: 'dark', mode: 'manuel', sellerName: '', country: 'BE', vatRegime: 'franchise', vatRate: 21, serviceVatRate: 21, costsIncludeVat: true,
   ebayFeePct: 11.35, ebayFeeFixed: 0.35, amazonFeePct: 15, amazonFeeFixed: 0, adPct: 5, fxPct: 0,
   minMargin: 5, maxAcos: 30, staleDays: 30, startCash: 0, marginalTaxRate: null, weights: defaultWeights,
-  autoBackup: true, checkUpdates: true, nativeNotifications: true, sidebarCollapsed: false, maxAdRate: 10
+  autoBackup: true, checkUpdates: true, nativeNotifications: true, playful: true, sidebarCollapsed: false, maxAdRate: 10
 }
 
 export interface ProductData { suppliers: Supplier[]; offers: SupplierOffer[]; sources: ProductSource[]; comparisons: Comparison[] }

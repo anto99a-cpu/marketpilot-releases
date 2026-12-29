@@ -35,7 +35,7 @@ export function localAnswer(question: string, c: AssistantContext): Answer {
 
   if (has('strategie', 'plan de lancement', '30 jours')) {
     const top = [...active].filter((e) => !e.score.blocked).sort((a, b) => b.score.total - a.score.total || b.score.confidence - a.score.confidence).slice(0, 5)
-    return ans(`Plan de lancement sur 30 jours\n\nJours 1 à 5 : terminer les étapes administratives de l'Assistant de lancement et créer le compte vendeur.\nJours 3 à 10 : contacter au moins trois fournisseurs pour ces candidats :\n${top.map(line).join('\n')}\nJours 8 à 15 : commander un échantillon des deux meilleurs, mesurer le délai réel et contrôler le colis.\nJours 14 à 18 : obtenir un accord écrit (vendeur officiel, facture neutre, retours) et les documents de conformité.\nJours 18 à 22 : publier 2 à 3 annonces, sans publicité, puis vérifier les coûts réels.\nJours 22 à 30 : tester une campagne générale sous le taux maximal rentable et suivre la trésorerie chaque jour.`, ['Produits, scores et confiance enregistrés dans MarketPilot'], ['Calendrier indicatif : les délais de vérification des comptes varient.'])
+    return ans(`Plan de lancement sur 30 jours\n\nJours 1 à 5 : terminer les étapes administratives de Mon parcours et créer le compte vendeur.\nJours 3 à 10 : contacter au moins trois fournisseurs pour ces candidats :\n${top.map(line).join('\n')}\nJours 8 à 15 : commander un échantillon des deux meilleurs, mesurer le délai réel et contrôler le colis.\nJours 14 à 18 : obtenir un accord écrit (vendeur officiel, facture neutre, retours) et les documents de conformité.\nJours 18 à 22 : publier 2 à 3 annonces, sans publicité, puis vérifier les coûts réels.\nJours 22 à 30 : tester une campagne générale sous le taux maximal rentable et suivre la trésorerie chaque jour.`, ['Produits, scores et confiance enregistrés dans MarketPilot'], ['Calendrier indicatif : les délais de vérification des comptes varient.'])
   }
   if (has('annonce') && has('genere', 'redige', 'cree', 'prepare', 'ecris')) {
     const e = found[0]
@@ -91,7 +91,7 @@ export function localAnswer(question: string, c: AssistantContext): Answer {
     const l = [...active].filter((e) => !e.score.blocked).sort((a, b) => b.score.total - a.score.total || b.score.confidence - a.score.confidence).slice(0, n)
     return ans(`${l.map(line).join('\n')}${l.some((e) => e.score.insufficient) ? '\n\nAttention : ce classement repose en partie sur des données insuffisantes. Il ne démontre pas une rentabilité.' : ''}`, ['MarketPilot Score et indicateur de confiance'], [feeHyp])
   }
-  return { matched: false, sources: [], assumptions: [], text: 'Je n’ai pas de réponse locale à cette question. Je sais répondre sur : meilleurs produits, marges, colis neutres, objectif de ventes, taux publicitaire, produits à retirer, trésorerie, données insuffisantes, annonces, messages fournisseurs, comparaisons et plan sur 30 jours. Configurez une IA dans Connexions API pour les questions libres.' }
+  return { matched: false, sources: [], assumptions: [], text: 'Je n’ai pas de réponse locale à cette question. Je sais répondre sur : meilleurs produits, marges, colis neutres, objectif de ventes, taux publicitaire, produits à retirer, trésorerie, données insuffisantes, annonces, messages fournisseurs, comparaisons et plan sur 30 jours. Configurez une IA dans Connexions pour les questions libres.' }
 }
 
 /** Contexte envoyé à une IA externe : aucune donnée client, aucun secret. */

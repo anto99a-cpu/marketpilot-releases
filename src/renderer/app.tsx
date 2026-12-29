@@ -1,17 +1,18 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link as RLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { Bell, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react'
-import { NAV } from './nav.ts'
+import { SPACES, spaceOf, tabOf, type Space } from './nav.ts'
+import { LevelChip, Party, tint } from './components/play.tsx'
 import { UpdateButton } from './components/update.tsx'
 import { act, setSettings, useList, useSettings } from './lib/mp.ts'
-import { Badge, Button, cn, ConfirmHost, Dialog, Empty, IconButton, Input, Tip, TooltipProvider } from './components/ui.tsx'
-import { Dashboard } from './pages/dashboard.tsx'
+import { Button, cn, ConfirmHost, Dialog, Empty, IconButton, Input, Tip, TooltipProvider } from './components/ui.tsx'
+import { Home } from './pages/home.tsx'
 
 const l = <K extends string>(f: () => Promise<Record<K, React.ComponentType>>, k: K) => lazy(async () => ({ default: (await f())[k] }))
 const products = () => import('./pages/products.tsx'), research = () => import('./pages/research.tsx'), selling = () => import('./pages/selling.tsx'), sales = () => import('./pages/sales.tsx'), finance = () => import('./pages/finance.tsx'), ads = () => import('./pages/ads.tsx'), guide = () => import('./pages/guide.tsx'), admin = () => import('./pages/admin.tsx')
 const routes: [string, React.ComponentType][] = [
-  ['/', Dashboard], ['/lancement', l(guide, 'Launch')], ['/guide', l(guide, 'Guide')], ['/objectifs', l(finance, 'Goals')],
+  ['/', Home], ['/chiffres', l(() => import('./pages/dashboard.tsx'), 'Dashboard')], ['/lancement', l(guide, 'Launch')], ['/guide', l(guide, 'Guide')], ['/objectifs', l(finance, 'Goals')],
   ['/navigateur', l(() => import('./pages/browser.tsx'), 'Browser')], ['/assistant', l(() => import('./pages/assistant.tsx'), 'Assistant')],
   ['/gagnants', l(products, 'Winners')], ['/produits', l(products, 'Catalog')], ['/favoris', l(products, 'Favorites')], ['/produits/:id', l(() => import('./pages/product.tsx'), 'ProductPage')],
   ['/recherche/:source', l(research, 'Research')], ['/comparateur', l(research, 'Comparator')], ['/concurrence', l(research, 'Competition')],
@@ -36,42 +37,44 @@ export function App() {
   useEffect(() => { document.documentElement.dataset.theme = s.theme }, [s.theme])
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setQ(true) } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [])
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [loc.pathname])
+  const space = spaceOf(loc.pathname), here = tabOf(loc.pathname)
+  const item = (x: Space) => { const on = x === space, I = x.icon, n = x.id === 'reglages' ? unread : 0
+    const a = <RLink key={x.id} to={x.tabs[0]![0]} aria-label={x.label} aria-current={on ? 'page' : undefined} style={tint(x.color)} className={cn('flex items-center gap-3 rounded-2xl p-1.5 font-title text-base font-semibold', small && 'justify-center', on ? 'bg-raise text-ink' : 'text-mut hover:bg-raise/60 hover:text-ink')}><span className={cn('relative flex shrink-0 items-center justify-center rounded-xl', x.tool ? 'size-8' : 'size-10', on ? 'fill' : x.tool ? '' : 'tint')}><I className={x.tool ? 'size-4.5' : 'size-5'} strokeWidth={2} />{n > 0 && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-bg2 bg-neg" />}</span>{!small && <span className="truncate">{x.label}</span>}</RLink>
+    return small ? <Tip key={x.id} text={x.label}>{a}</Tip> : a }
   return (
     <TooltipProvider delayDuration={350}>
       <div className="flex h-full">
-        <aside className={cn('flex shrink-0 flex-col border-r bg-bg2', small ? 'w-14' : 'w-64')}>
-          <div className={cn('flex h-12 shrink-0 items-center border-b', small ? 'justify-center' : 'gap-2 px-4')}><Logo />{!small && <span className="text-sm font-semibold">MarketPilot</span>}</div>
-          <nav aria-label="Navigation principale" className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-            {NAV.map((g, i) => <div key={g.group} className={cn(i > 0 && (small ? 'mt-2 border-t pt-2' : 'mt-3'))}>{!small && <div className="px-2 pb-1 text-xs text-mut">{g.group}</div>}
-              {g.items.map(([to, label, I]) => { const a = <NavLink key={to} to={to} end aria-label={label} className={({ isActive }) => cn('flex h-7.5 items-center gap-2.5 rounded-md text-sm text-mut hover:bg-raise hover:text-ink', small ? 'justify-center' : 'px-2', isActive && 'bg-acc-soft font-medium text-ink')}><I className="size-4 shrink-0" strokeWidth={1.75} />{!small && <span className="truncate">{label}</span>}{!small && to === '/notifications' && unread > 0 && <Badge tone="acc" className="num ml-auto">{unread}</Badge>}</NavLink>; return small ? <Tip key={to} text={label}>{a}</Tip> : a })}
-            </div>)}
-          </nav>
-          <div className={cn('flex shrink-0 border-t p-2', small ? 'justify-center' : 'justify-end')}><IconButton label={small ? 'Déployer le menu' : 'Réduire le menu'} icon={small ? PanelLeftOpen : PanelLeftClose} onClick={() => act(() => setSettings({ sidebarCollapsed: !small }))} /></div>
+        <aside className={cn('flex shrink-0 flex-col border-r bg-bg2', small ? 'w-19' : 'w-56')}>
+          <div className={cn('flex h-16 shrink-0 items-center', small ? 'justify-center' : 'gap-2.5 px-4')}><Logo />{!small && <span className="font-title text-xl font-bold">MarketPilot</span>}</div>
+          <nav aria-label="Navigation principale" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-2">{SPACES.filter((x) => !x.tool).map(item)}<div className="mt-auto flex flex-col gap-0.5 pt-4">{SPACES.filter((x) => x.tool).map(item)}</div></nav>
+          {s.playful && <div className="shrink-0 border-t p-2.5"><LevelChip small={small} onClick={() => nav('/')} /></div>}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center gap-3 border-b bg-bg2 px-4">
-            <button type="button" onClick={() => setQ(true)} className="flex h-8 w-80 items-center gap-2 rounded-md border bg-bg px-2.5 text-mut hover:border-line2"><Search className="size-4" />Aller à une page ou un produit<kbd className="ml-auto text-xs">Ctrl K</kbd></button>
-            <div className="ml-auto flex items-center gap-2">
+          <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-bg2 px-4">
+            <IconButton label={small ? 'Déployer le menu' : 'Réduire le menu'} icon={small ? PanelLeftOpen : PanelLeftClose} onClick={() => act(() => setSettings({ sidebarCollapsed: !small }))} />
+            {space.tabs.length > 1 && <nav aria-label={`Pages : ${space.label}`} style={tint(space.color)} className="flex min-w-0 gap-0.5 overflow-x-auto py-1">{space.tabs.map(([to, label]) => <RLink key={to} to={to} aria-current={to === here ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 font-medium whitespace-nowrap', to === here ? 'tint' : 'text-mut hover:bg-raise hover:text-ink')}>{label}</RLink>)}</nav>}
+            <div className="ml-auto flex shrink-0 items-center gap-1">
               <UpdateButton />
-              <Tip text="Le mode se change dans Connexions API"><button type="button" onClick={() => nav('/connexions')}><Badge tone={s.mode === 'manuel' ? 'neutral' : 'acc'}>Mode {{ manuel: 'manuel', assiste: 'assisté', connecte: 'connecté' }[s.mode]}</Badge></button></Tip>
+              <IconButton label="Rechercher une page ou un produit (Ctrl K)" icon={Search} onClick={() => setQ(true)} />
               <IconButton label={s.theme === 'dark' ? 'Thème clair' : 'Thème sombre'} icon={s.theme === 'dark' ? Sun : Moon} onClick={() => act(() => setSettings({ theme: s.theme === 'dark' ? 'light' : 'dark' }))} />
-              <div className="relative"><IconButton label={`Notifications (${unread} non lues)`} icon={Bell} onClick={() => nav('/notifications')} />{unread > 0 && <span className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-acc" />}</div>
+              <div className="relative"><IconButton label={`Notifications (${unread} non lues)`} icon={Bell} onClick={() => nav('/notifications')} />{unread > 0 && <span className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-neg" />}</div>
             </div>
           </header>
-          <main className={cn('min-h-0 flex-1', loc.pathname === '/navigateur' ? 'overflow-hidden' : 'overflow-y-auto')}><Boundary at={loc.pathname}><Suspense fallback={null}><Routes>{routes.map(([p, C]) => <Route key={p} path={p} element={<C />} />)}<Route path="*" element={<Empty title="Page introuvable" />} /></Routes></Suspense></Boundary></main>
+          <main style={tint(space.color)} className={cn('min-h-0 flex-1', loc.pathname === '/navigateur' ? 'overflow-hidden' : 'overflow-y-auto')}><Boundary at={loc.pathname}><Suspense fallback={null}><Routes>{routes.map(([p, C]) => <Route key={p} path={p} element={<C />} />)}<Route path="*" element={<Empty title="Page introuvable" />} /></Routes></Suspense></Boundary></main>
         </div>
       </div>
+      {s.playful && <Party />}
       <Palette open={q} onClose={() => setQ(false)} />
       <ConfirmHost />
       <Toaster theme={s.theme} position="bottom-right" toastOptions={{ style: { background: 'var(--raise)', border: '1px solid var(--line2)', color: 'var(--ink)', fontFamily: 'inherit' } }} />
     </TooltipProvider>
   )
 }
-export const Logo = () => <svg viewBox="0 0 32 32" className="size-6 shrink-0" aria-hidden><rect width="32" height="32" rx="7" fill="#6366F1" /><path d="M7 23V10l9 8 9-8v13" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+export const Logo = () => <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden><rect width="32" height="32" rx="7" fill="#6366F1" /><path d="M7 23V10l9 8 9-8v13" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" /></svg>
 
 function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState(''), [i, setI] = useState(0), nav = useNavigate(), products = useList('products')
-  const all = useMemo(() => [...NAV.flatMap((g) => g.items.map(([to, label]) => ({ to, label, sub: g.group }))), ...products.map((p) => ({ to: `/produits/${p.id}`, label: p.name, sub: p.ref }))], [products])
+  const all = useMemo(() => [...SPACES.flatMap((g) => g.tabs.map(([to, label]) => ({ to, label, sub: g.label }))), { to: '/recherche/amazon', label: 'Chercher sur Amazon', sub: 'Produits' }, { to: '/recherche/aliexpress', label: 'Chercher sur AliExpress', sub: 'Produits' }, ...products.map((p) => ({ to: `/produits/${p.id}`, label: p.name, sub: p.ref }))], [products])
   const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const hits = all.filter((x) => n(`${x.label} ${x.sub}`).includes(n(q))).slice(0, 12)
   useEffect(() => { setI(0) }, [q])

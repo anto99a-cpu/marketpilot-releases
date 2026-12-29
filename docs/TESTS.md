@@ -1,21 +1,21 @@
 # Rapport de tests
 
-29/12/2026, version 1.1.0.
+29/12/2026, version 1.2.0.
 
 | Série | Résultat |
 |---|---|
 | Contrôle TypeScript strict | Aucun défaut |
-| Tests unitaires | 42 sur 42 |
-| Tests dans l'application réelle (Linux) | 14 sur 14 |
+| Tests unitaires | 48 sur 48 |
+| Tests dans l'application réelle (Linux) | 16 sur 16 |
 | Paquet empaqueté, lancé sous Linux | Démarre, 50 produits, 12,25 € affichés |
-| Mêmes tests sous Windows (GitHub Actions) | 42 sur 42 et 14 sur 14 |
+| Mêmes tests sous Windows (GitHub Actions) | 48 sur 48 et 16 sur 16 |
 | Essai de l'installateur sous Windows | Réussi, voir ci-dessous |
 
 ## Couverture
 
 | Demandé | Vérifié par |
 |---|---|
-| Navigation entre toutes les pages | 34 pages, en 1280, 1920 et 3440 px : aucune erreur, aucun débordement |
+| Navigation entre toutes les pages | 36 vues, en 1280, 1920 et 3440 px : aucune erreur, aucun débordement |
 | Créer, modifier, supprimer un produit | Interface réelle |
 | Persistance après fermeture | Fermeture puis relance |
 | Import CSV, export Excel et PDF | Fichiers relus après écriture |
@@ -43,6 +43,7 @@ La mise à jour est servie par un serveur local pendant l'essai. Non vérifiés 
 
 ## Défauts trouvés et corrigés
 
+- Tableaux sans filtre recalculés sans fin : la page Paramètres se figeait dès qu'on changeait une valeur (présent en 1.0.0 et 1.1.0, corrigé en 1.2.0, testé sur chaque page)
 - Tableau de bord qui plantait au premier affichage
 - Débordement du simulateur à 1280 px
 - Téléchargement inutile de dictionnaires par Chromium

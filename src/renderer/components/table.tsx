@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type RowSelectionState, type SortingState, type VisibilityState } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, Search, SlidersHorizontal } from 'lucide-react'
 import type { Cell, Sheet } from '@shared/api.ts'
 import { act, call } from '@/lib/mp.ts'
 import { int } from '@/lib/format.ts'
@@ -13,6 +13,8 @@ interface Props<T> {
   rows: T[]; cols: Col<T>[]; getId: (r: T) => string; facets?: Facet<T>[]; name: string; onRow?: (r: T) => void; bulk?: (rows: T[], clear: () => void) => ReactNode
   sort?: SortingState; empty?: ReactNode; toolbar?: ReactNode; pageSize?: number; extraSearch?: (r: T) => string; noExport?: boolean; note?: string
 }
+/** Référence stable : une liste vide recréée à chaque rendu relancerait le calcul du tableau sans fin. */
+const NO_FACETS: never[] = []
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export function sheetOf<T>(name: string, cols: Col<T>[], rows: T[]): Sheet {
   const c = cols.filter((x) => !x.noExport)
@@ -21,9 +23,12 @@ export function sheetOf<T>(name: string, cols: Col<T>[], rows: T[]): Sheet {
 export const exportSheets = (f: 'csv' | 'xlsx' | 'json' | 'pdf', name: string, sheets: Sheet[], note?: string) => act(() => call('export:sheets', f, name, sheets, note), (p) => (p ? `Fichier enregistré : ${p}` : null))
 export const ExportMenu = ({ get, name, note, label = 'Exporter' }: { get: () => Sheet[]; name: string; note?: string | undefined; label?: string }) => <Menu trigger={<Button icon={Download}>{label}</Button>} items={(['csv', 'xlsx', 'pdf', 'json'] as const).map((f) => ({ label: { csv: 'CSV', xlsx: 'Excel (XLSX)', pdf: 'PDF', json: 'JSON' }[f], onSelect: () => void exportSheets(f, name, get(), note) }))} />
 
-export function DataTable<T>({ rows, cols, getId, facets = [], name, onRow, bulk, sort = [], empty, toolbar, pageSize = 50, extraSearch, noExport, note }: Props<T>) {
+export function DataTable<T>({ rows, cols, getId, facets = NO_FACETS, name, onRow, bulk, sort = [], empty, toolbar, pageSize = 50, extraSearch, noExport, note }: Props<T>) {
   const [q, setQ] = useState(''), [sorting, setSorting] = useState<SortingState>(sort), [sel, setSel] = useState<RowSelectionState>({}), [f, setF] = useState<Record<string, string>>({})
-  const [vis, setVis] = useState<VisibilityState>(() => Object.fromEntries(cols.filter((c) => c.hidden).map((c) => [c.id, false])))
+  const [showF, setShowF] = useState(false), nf = Object.values(f).filter(Boolean).length, blank = rows.length === 0 && !!empty
+  const [pick, setVis] = useState<VisibilityState>(() => Object.fromEntries(cols.filter((c) => c.hidden).map((c) => [c.id, false])))
+  // Une colonne sans aucune valeur est masquée tant que l'utilisateur ne la demande pas.
+  const vis = useMemo<VisibilityState>(() => ({ ...Object.fromEntries(cols.filter((c) => c.label && !c.noExport && rows.length && rows.every((r) => { const v = c.v(r); return v == null || v === '' })).map((c) => [c.id, false])), ...pick }), [cols, rows, pick])
   const data = useMemo(() => {
     const w = norm(q).split(/\s+/).filter(Boolean)
     return rows.filter((r) => facets.every((x) => { const want = f[x.id]; if (!want) return true; const g = x.get(r); return Array.isArray(g) ? g.includes(want) : g === want })
@@ -32,21 +37,25 @@ export function DataTable<T>({ rows, cols, getId, facets = [], name, onRow, bulk
   const columns = useMemo<ColumnDef<T>[]>(() => cols.map((c) => ({ id: c.id, header: c.label, accessorFn: (r) => c.v(r) ?? undefined, sortUndefined: 'last', enableSorting: c.sortable !== false, sortingFn: (a, b, id) => { const x = a.getValue<Cell>(id), y = b.getValue<Cell>(id); return typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true }) } })), [cols])
   const t = useReactTable({
     data, columns, state: { sorting, rowSelection: sel, columnVisibility: vis }, onSortingChange: setSorting, onRowSelectionChange: setSel, onColumnVisibilityChange: setVis, getRowId: getId, enableRowSelection: !!bulk,
-    getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), initialState: { pagination: { pageSize } }, autoResetPageIndex: true
+    getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), initialState: { pagination: { pageSize } }, autoResetPageIndex: false
   })
+  const pages = t.getPageCount(), at = t.getState().pagination.pageIndex
+  useEffect(() => { t.setPageIndex(0) }, [q, f])
+  useEffect(() => { if (at > 0 && at >= pages) t.setPageIndex(Math.max(0, pages - 1)) }, [at, pages])
   const by = new Map(cols.map((c) => [c.id, c]))
   const picked = rows.filter((r) => sel[getId(r)])
   const sorted = () => t.getSortedRowModel().rows.map((r) => r.original)
   const { pageIndex, pageSize: ps } = t.getState().pagination
   return (
-    <div className="min-w-0 rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center gap-2 border-b p-2.5">
-        <div className="relative w-60"><Search className="absolute top-2 left-2.5 size-4 text-mut" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher" aria-label={`Rechercher dans ${name}`} className="pl-8" /></div>
-        {facets.map((x) => <Select key={x.id} aria-label={x.label} className={cn('w-auto max-w-52', f[x.id] && 'border-acc')} empty={x.label} options={x.options} value={f[x.id] ?? ''} onChange={(e) => setF({ ...f, [x.id]: e.target.value })} />)}
-        {(q || Object.values(f).some(Boolean)) && <Button variant="ghost" onClick={() => { setQ(''); setF({}) }}>Effacer les filtres</Button>}
+    <div className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+      <div className={cn('flex flex-wrap items-center gap-2 p-3', !blank && 'border-b')}>
+        {!blank && <><div className="relative w-60"><Search className="absolute top-2.5 left-2.5 size-4 text-mut" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher" aria-label={`Rechercher dans ${name}`} className="pl-8.5" /></div>
+        {facets.length > 0 && <Button icon={SlidersHorizontal} aria-expanded={showF} onClick={() => setShowF(!showF)}>Filtres{nf > 0 && ` (${nf})`}</Button>}
+        {(showF || nf > 0) && facets.map((x) => <Select key={x.id} aria-label={x.label} className={cn('w-auto max-w-52', f[x.id] && 'border-acc')} empty={x.label} options={x.options} value={f[x.id] ?? ''} onChange={(e) => setF({ ...f, [x.id]: e.target.value })} />)}
+        {(q || Object.values(f).some(Boolean)) && <Button variant="ghost" onClick={() => { setQ(''); setF({}) }}>Effacer les filtres</Button>}</>}
         <div className="ml-auto flex flex-wrap items-center gap-2">{toolbar}
-          <Menu trigger={<MenuTrigger label="Colonnes affichées" icon={Columns3} variant="outline" className="size-8" />} items={t.getAllLeafColumns().map((c) => ({ label: `${c.getIsVisible() ? '✓ ' : '   '}${by.get(c.id)!.label}`, onSelect: () => c.toggleVisibility() }))} />
-          {!noExport && <ExportMenu name={name} note={note} get={() => [sheetOf(name, cols, sorted())]} />}
+          {!blank && <><Menu trigger={<MenuTrigger label="Colonnes affichées" icon={Columns3} variant="outline" className="size-9" />} items={t.getAllLeafColumns().map((c) => ({ label: `${c.getIsVisible() ? '✓ ' : '   '}${by.get(c.id)!.label}`, onSelect: () => c.toggleVisibility() }))} />
+          {!noExport && <ExportMenu name={name} note={note} get={() => [sheetOf(name, cols, sorted())]} />}</>}
         </div>
       </div>
       {bulk && picked.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b bg-acc-soft px-3 py-2"><span className="num font-medium">{picked.length} sélectionné{picked.length > 1 ? 's' : ''}</span>{bulk(picked, () => setSel({}))}<Button variant="ghost" size="sm" onClick={() => setSel({})}>Désélectionner</Button></div>}
@@ -62,9 +71,9 @@ export function DataTable<T>({ rows, cols, getId, facets = [], name, onRow, bulk
           </tr>)}</tbody>
         </table></div>
       )}
-      <div className="flex items-center justify-between gap-3 border-t px-3 py-1.5 text-xs text-mut"><span className="num">{int(data.length)} ligne{data.length > 1 ? 's' : ''}{data.length !== rows.length && ` sur ${int(rows.length)}`}</span>
+      {!blank && <div className="flex items-center justify-between gap-3 border-t px-4 py-2 text-xs text-mut"><span className="num">{int(data.length)} ligne{data.length > 1 ? 's' : ''}{data.length !== rows.length && ` sur ${int(rows.length)}`}</span>
         {data.length > 25 && <div className="flex items-center gap-1"><Select aria-label="Lignes par page" className="h-7 w-auto text-xs" value={ps} onChange={(e) => t.setPageSize(+e.target.value)} options={[['25', '25 / page'], ['50', '50 / page'], ['100', '100 / page'], ['500', '500 / page']]} /><IconButton label="Page précédente" icon={ChevronLeft} disabled={!t.getCanPreviousPage()} onClick={() => t.previousPage()} /><span className="num">{pageIndex + 1} / {t.getPageCount()}</span><IconButton label="Page suivante" icon={ChevronRight} disabled={!t.getCanNextPage()} onClick={() => t.nextPage()} /></div>}
-      </div>
+      </div>}
     </div>
   )
 }

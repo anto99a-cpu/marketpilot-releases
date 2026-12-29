@@ -2,7 +2,7 @@
 
 ## Opérationnelles sans connexion ni clé
 
-Tableau de bord, assistant de lancement, objectifs, catalogue, score, comparateur, concurrence, favoris, créateur et suivi d'annonces, SEO, commandes, fournisseurs, stocks saisis, logistique, retours, simulateurs publicitaires, suivi manuel des campagnes, calculateur, simulateur de ventes, trésorerie, revenus et dépenses, fiscalité, rapports, notifications, sauvegarde et restauration, assistant par calcul local, retouche et export d'images.
+Accueil, parcours illustré, tri des idées par cartes, étapes de chaque fiche, points et trophées, chiffres, objectifs, catalogue, score, comparateur, concurrence, favoris, créateur et suivi d'annonces, SEO, commandes, fournisseurs, stocks saisis, logistique, retours, simulateurs publicitaires, suivi manuel des campagnes, calculateur, simulateur de ventes, trésorerie, revenus et dépenses, fiscalité, rapports, notifications, sauvegarde et restauration, assistant par calcul local, retouche et export d'images.
 
 ## Demandent seulement Internet
 

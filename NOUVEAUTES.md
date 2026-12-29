@@ -1,4 +1,7 @@
-- Mises à jour en un clic depuis MarketPilot
-- Nouveaux produits et repères fiscaux ajoutés sans toucher à vos modifications
-- Règle de dépassement du seuil de franchise de TVA précisée
-- Aucune connexion inutile au démarrage
+- Nouvel accueil : votre parcours en images, votre prochaine mission et rien d'autre
+- Menu allégé : 6 espaces au lieu de 34 entrées
+- Tri des idées par cartes : garder, écarter, plus tard
+- Chaque produit indique la prochaine étape à faire
+- Points, niveaux et trophées, désactivables dans les réglages
+- Calculateur, commandes et tableaux simplifiés
+- Corrigé : la page Paramètres se figeait dès qu'on changeait une valeur

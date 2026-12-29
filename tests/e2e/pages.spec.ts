@@ -15,7 +15,7 @@ for (const [name, w, h, theme] of [['1920-sombre', 1920, 1080, 'dark'], ['3440-c
       const o = await c.page.evaluate(() => { const m = document.querySelector('main')!; const out = m.scrollWidth - m.clientWidth; const clip = [...m.querySelectorAll('button,h1,h2,h3')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 1 && !e.closest('[class*=overflow-x-auto]') }).map((e) => e.textContent); return { out, clip } })
       expect(o.out, `débordement horizontal sur ${r}`).toBeLessThanOrEqual(1)
       expect(o.clip, `éléments hors écran sur ${r}`).toEqual([])
-      if (SHOTS) await c.page.screenshot({ path: `${SHOTS}/${name}${r.replace(/\//g, '_')}.png` })
+      if (SHOTS) await c.page.screenshot({ path: `${SHOTS}/${name}${r.replace(/[\/?=]/g, '_')}.png` })
     }
     expect(c.errors).toEqual([])
     await c.app.close()

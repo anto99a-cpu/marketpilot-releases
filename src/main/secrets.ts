@@ -19,7 +19,7 @@ export class Secrets {
     if (!v) return null
     try { return safeStorage.decryptString(Buffer.from(v, 'base64')) } catch { return null }
   }
-  require(k: SecretKey, label: string): string { const v = this.get(k); if (!v) throw new UserError(`${label} : clé non configurée (Connexions API).`); return v }
+  require(k: SecretKey, label: string): string { const v = this.get(k); if (!v) throw new UserError(`${label} : clé non configurée (Connexions).`); return v }
   delete(k: SecretKey) { delete this.data[k]; this.save() }
   status(): Record<string, boolean> { return Object.fromEntries(SECRET_KEYS.map((k) => [k, !!this.data[k]])) }
   clear() { this.data = {}; rmSync(this.file, { force: true }) }

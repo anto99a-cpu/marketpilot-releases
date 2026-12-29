@@ -1,6 +1,6 @@
 # Configurer les API
 
-Tout est facultatif. Page **Connexions API** : choisissez d'abord le mode.
+Tout est facultatif. Page **Réglages, onglet Connexions** : choisissez d'abord le mode.
 
 | Mode | Ajoute |
 |---|---|
