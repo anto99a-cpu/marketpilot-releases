@@ -8,7 +8,8 @@
 | Tests unitaires | 42 sur 42 |
 | Tests dans l'application réelle (Linux) | 14 sur 14 |
 | Paquet empaqueté, lancé sous Linux | Démarre, 50 produits, 12,25 € affichés |
-| Installateur Windows sous Wine 9 | S'installe et crée ses raccourcis, voir ci-dessous |
+| Mêmes tests sous Windows (GitHub Actions) | 42 sur 42 et 14 sur 14 |
+| Essai de l'installateur sous Windows | Réussi, voir ci-dessous |
 
 ## Couverture
 
@@ -25,21 +26,20 @@
 | Génération d'images | Faux serveur Gemini : envoi de la photo, limite de dépenses, validation, export JPEG |
 | Sauvegarde et restauration | 10 produits supprimés puis récupérés ; archive corrompue refusée |
 | Pages distantes hostiles | Page piège sans accès au pont interne, à Node, aux fichiers ni aux images locales |
-| Mise à jour | Serveur local : proposition, fichier altéré refusé, aucun téléchargement sans clic. Installation réelle non testée |
+| Mise à jour | Serveur local : proposition, fichier altéré refusé, aucun téléchargement sans clic ; installation réelle essayée sous Windows |
 | Confirmation avant paiement fournisseur | Bouton inactif sans case cochée |
 
 ## Windows
 
-L'installateur a été construit et exécuté sous Wine : fichiers copiés, raccourcis créés, base initialisée avec les 50 produits, chiffrement Windows des clés fonctionnel.
+`scripts/essai-windows.mjs`, exécuté sur une machine Windows de GitHub à chaque envoi de code et avant chaque publication :
 
-**Non vérifié :**
+- installation silencieuse et version installée ;
+- fenêtre affichée, 50 produits, clé API chiffrée par Windows ;
+- mise à jour en un clic vers une version d'essai, redémarrage automatique ;
+- données et clés conservées, sauvegarde créée avant la mise à jour ;
+- désinstallation, données conservées.
 
-- L'affichage de la fenêtre sous Windows. Sous Wine 9, Electron se bloque à la création d'une fenêtre, même avec une application vide ; ce n'est donc pas propre à MarketPilot, mais un essai sur un vrai Windows reste nécessaire.
-- La désinstallation : le désinstalleur s'ouvre, mais la suppression n'a pas abouti sous Wine.
-- La mise à jour par-dessus une version déjà installée : non aboutie sous Wine, car elle passe par ce même désinstalleur.
-- Les notifications Windows.
-
-Particularité de Wine : son `powershell.exe` factice a dû être retiré pour que l'installateur ne croie pas le logiciel déjà ouvert.
+La mise à jour est servie par un serveur local pendant l'essai. Non vérifiés : les notifications Windows et le téléchargement depuis GitHub.
 
 ## Défauts trouvés et corrigés
 
